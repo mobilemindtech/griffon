@@ -8,6 +8,8 @@ import org.gradle.api.file.FileTreeElement
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.compile.GroovyCompile
 import org.gradle.api.plugins.JavaApplication
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaToolchainService
 
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -31,7 +33,7 @@ class GriffonPlugin implements Plugin<Project> {
             .orElse(defaultProps.getProperty('griffonVersion', '1.6.0-SNAPSHOT')).get()
 
         def propgroovyVersion = project.providers.gradleProperty('groovyVersion')
-            .orElse(defaultProps.getProperty('groovyVersion', '6.0.0-alpha-1')).get()
+            .orElse(defaultProps.getProperty('groovyVersion', '6.0.2')).get()
 
         def proplog4jVersion = project.providers.gradleProperty('log4jVersion')
             .orElse(defaultProps.getProperty('log4jVersion', '1.2.17')).get()
@@ -74,6 +76,7 @@ class GriffonPlugin implements Plugin<Project> {
             def slf4jReload4jVersion = extension.slf4jReload4jVersion.get()
             def reload4jVersion = extension.reload4jVersion.get()
             def javaTargetVersion = extension.javaVersion.get()
+            Integer compilerToolchain = extension.compilerToolchainVersion.getOrNull()
 
             // 2. Configura Repositórios do projeto destino
             project.repositories {
@@ -86,6 +89,10 @@ class GriffonPlugin implements Plugin<Project> {
             // 3. Injeta dependências padrões fixas do ecossistema
             project.dependencies {
                 implementation "org.apache.groovy:groovy-all:${groovyVersion}"
+                // Os plugins Griffon 1.x (gsql, datasource, glazedlists, coverflow, splash...) são binários
+                // de Groovy antigo e usam org.codehaus.groovy.runtime.callsite, que saiu do core no
+                // Groovy 6: sem este módulo dão NoClassDefFoundError ao carregar os addons
+                runtimeOnly "org.apache.groovy:groovy-callsite:${groovyVersion}"
                 implementation "org.codehaus.griffon:griffon-rt:${griffonVersion}"
 
                 compileOnly "org.codehaus.griffon:griffon-cli:${griffonVersion}"
@@ -101,7 +108,7 @@ class GriffonPlugin implements Plugin<Project> {
                 implementation 'org.codehaus.griffon.plugins:griffon-swing-runtime:1.4.0'
 
                 compileOnly 'org.codehaus.griffon.plugins:griffon-swing-compile:1.4.0'
-                compileOnly 'org.ow2.asm:asm:9.7'
+                compileOnly 'org.ow2.asm:asm:9.11.1'
             }
 
             // 4. Configura compilação Java (Release 25)
@@ -140,9 +147,22 @@ class GriffonPlugin implements Plugin<Project> {
                 }
             }
 
+            // Toolchain opcional só para compilar (ex.: 27). A task 'run' continua na JVM
+            // do Gradle, que precisa ser 32 bits por causa das DLLs nativas.
+            def compilerLauncher = compilerToolchain == null ? null :
+                project.extensions.getByType(JavaToolchainService).launcherFor {
+                    it.languageVersion.set(JavaLanguageVersion.of(compilerToolchain))
+                }
+
             // 6. Configura Opções do Groovy Compiler
             project.tasks.withType(GroovyCompile).configureEach { task ->
                 task.options.incremental = true
+                task.options.release.set(javaTargetVersion)
+                task.sourceCompatibility = javaTargetVersion.toString()
+                task.targetCompatibility = javaTargetVersion.toString()
+                if (compilerLauncher != null) {
+                    task.javaLauncher.set(compilerLauncher)
+                }
                 task.groovyOptions.optimizationOptions.indy = true
                 task.groovyOptions.fork = true
                 task.groovyOptions.forkOptions.with {

@@ -71,8 +71,19 @@ subprojects { subproj ->
 
         java {
             toolchain {
-                languageVersion.set(JavaLanguageVersion.of(17))
+                languageVersion.set(JavaLanguageVersion.of(javaToolchainVersion as int))
+                vendor.set(JvmVendorSpec.AZUL)
             }
+        }
+
+        // compila no JDK 27, mas gera bytecode 17 (JVM 32 bits dos apps)
+        tasks.withType(JavaCompile).configureEach {
+            options.release = javaRelease as int
+        }
+        tasks.withType(GroovyCompile).configureEach {
+            sourceCompatibility = javaRelease
+            targetCompatibility = javaRelease
+            options.release = javaRelease as int
         }
 
         group = 'org.codehaus.griffon'
@@ -89,7 +100,9 @@ subprojects { subproj ->
                 exclude group: 'junit', module: 'junit'
             }
             implementation("org.apache.groovy:groovy-dateutil:$groovyVersion")
-
+            // o Groovy 6 tirou do core o call site antigo (org.codehaus.groovy.runtime.callsite);
+            // bibliotecas compiladas com Groovy antigo (ex.: grails-docs) ainda precisam dele
+            runtimeOnly("org.apache.groovy:groovy-callsite:$groovyVersion")
         }
 
         tasks.withType(GroovyCompile).configureEach {
@@ -126,7 +139,7 @@ subprojects { subproj ->
         if (name == "compileTestGroovy") {
             groovyOptions.forkOptions.jvmArgs += [
                 "--add-opens", "java.base/java.lang=ALL-UNNAMED",
-                "-Dgroovy.target.bytecode=25"
+                "-Dgroovy.target.bytecode=$javaRelease".toString()
             ]
             groovyOptions.fork = true
             groovyClasspath = configurations.detachedConfiguration(

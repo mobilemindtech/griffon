@@ -2,8 +2,8 @@
 # Requirements
 
 * direnv
-* java 25
-* groovy 6
+* java 17 x86 (Zulu, roda o Gradle e a CLI) e Zulu JDK 27 (toolchain de compilacao)
+* groovy 6.0.2
 
 # To run the project, use
 
