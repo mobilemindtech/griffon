@@ -1,7 +1,7 @@
 # Requirements
 
 * direnv + sdkman
-* JDK 26 (roda o Gradle) e Zulu JDK 27 (toolchain de compilação)
+* Zulu JDK 27 (roda o Gradle, 9.8+, e é o toolchain de compilação)
 
 # To build and publish to maven local
 

@@ -62,7 +62,7 @@ class GriffonPlugin implements Plugin<Project> {
             .orElse(defaultProps.getProperty('griffonVersion', '1.6.0-SNAPSHOT')).get()
 
         def propgroovyVersion = project.providers.gradleProperty('groovyVersion')
-            .orElse(defaultProps.getProperty('groovyVersion', '6.0.0')).get()
+            .orElse(defaultProps.getProperty('groovyVersion', '6.0.2')).get()
 
         def propslf4jVersion = project.providers.gradleProperty('slf4jVersion')
             .orElse(defaultProps.getProperty('slf4jVersion', '2.0.20')).get()
@@ -121,7 +121,7 @@ class GriffonPlugin implements Plugin<Project> {
                 if (!groovyModules.contains('groovy-all')) {
                     // o groovy 6.0.0 embute o ASM (groovyjarjarasm), mas algumas classes ainda referenciam
                     // org.objectweb.asm (stubs de compilação conjunta...); antes vinha pelo groovy-all
-                    runtimeOnly 'org.ow2.asm:asm:9.10.1'
+                    runtimeOnly 'org.ow2.asm:asm:9.11.1'
                 }
                 implementation "org.codehaus.griffon:griffon-rt:${griffonVersion}"
 
